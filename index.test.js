@@ -439,6 +439,59 @@ test('at-root supports (without: foo) 5', () => {
   )
 })
 
+test('at-root removes at-rules left empty after escaping', () => {
+  run(
+    `@media x {
+      a {
+        @at-root (without: media) {
+          b {}
+        }
+      }
+    }`,
+    `a b {}`
+  )
+  run(
+    `@media x {
+      a {
+        @at-root (without: media) {
+          b {}
+        }
+        c: d;
+      }
+    }`,
+    `a b {}
+    @media x {
+      a { c: d }
+    }`
+  )
+  run(
+    `@media x {
+      @supports (y:z) {
+        a {
+          @at-root (without: media) {
+            b {}
+          }
+        }
+      }
+    }`,
+    `@supports (y:z) {
+      a b {}
+    }`
+  )
+  run(
+    `@supports (y:z) {
+      @media x {
+        a {
+          @at-root (without: all) {
+            b {}
+          }
+        }
+      }
+    }`,
+    `b {}`
+  )
+})
+
 test('replaces ampersand', () => {
   run('a { body &:hover b {} }', 'body a:hover b {}')
 })
