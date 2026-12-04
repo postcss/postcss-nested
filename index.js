@@ -348,7 +348,17 @@ function unwrapRootRule(rule) {
     }
   }
 
+  let parent = rule.parent
   rule.remove()
+
+  if (escapes) {
+    // Remove at-rules which were left empty after escaping from them
+    while (parent instanceof AtRule && parent.nodes.length === 0) {
+      let next = parent.parent
+      parent.remove()
+      parent = next
+    }
+  }
 }
 
 const ROOT_RULE_MERGE_SEL = Symbol('rootRuleMergeSel')
