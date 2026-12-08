@@ -803,6 +803,17 @@ test('replaces each ampersand with every parent selector', () => {
   run('.a, .b { &-x ~ & {} }', '.a-x ~ .a, .a-x ~ .b, .b-x ~ .a, .b-x ~ .b {}')
 })
 
+test('replaces each ampersand inside pseudo-classes with every parent', () => {
+  run(
+    '.a, .b { :is(& + &) {} }',
+    ':is(.a + .a), :is(.a + .b), :is(.b + .a), :is(.b + .b) {}'
+  )
+  run(
+    '.a, .b { :is(&) & {} }',
+    ':is(.a) .a, :is(.a) .b, :is(.b) .a, :is(.b) .b {}'
+  )
+})
+
 test('replaces ampersands in not selector', () => {
   run('.a { &:not(&.no) {} }', '.a:not(.a.no) {}')
 })
