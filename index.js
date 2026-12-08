@@ -101,6 +101,17 @@ function replaceAmpsInNot(nodes, parents, negated = false) {
 }
 
 /**
+ * Finds every "&" in a selector, including inside pseudo-classes
+ */
+function findAmps(node) {
+  let amps = []
+  node.walkNesting(amp => {
+    amps.push(amp)
+  })
+  return amps
+}
+
+/**
  * Combines parent and child selectors, in a SCSS-like way
  */
 function mergeSelectors(parent, child) {
@@ -121,7 +132,7 @@ function mergeSelectors(parent, child) {
       if (replacedInNot && !ampsLeft && parentNode !== parents[0]) {
         continue
       }
-      let amps = node.nodes.filter(i => i.type === 'nesting')
+      let amps = findAmps(node)
       if (amps.length > 1) {
         // Like in Sass, every "&" after the first one takes each parent selector
         let combos = [[parentNode]]
@@ -130,10 +141,7 @@ function mergeSelectors(parent, child) {
         }
         for (let combo of combos) {
           let copy = node.clone()
-          copy.nodes
-            .filter(i => i.type === 'nesting')
-            .forEach((amp, i) => replaceAmp(amp, combo[i]))
-          interpolateAmpInSelector(copy, parentNode)
+          findAmps(copy).forEach((amp, i) => replaceAmp(amp, combo[i]))
           merged.push(copy.toString())
         }
         continue
