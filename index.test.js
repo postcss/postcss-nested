@@ -831,6 +831,19 @@ test('keeps all parent selectors inside not selector', () => {
   run('.a, .b { .x:is(&) {} }', '.x:is(.a), .x:is(.b) {}')
 })
 
+test('does not repeat a parent selector that contains & inside :not()', () => {
+  run('&.e { :not(&) {} }', ':not(&.e) {}')
+  run('& ~ i { :not(&) {} }', ':not(& ~ i) {}')
+  run('& ~ i { & ~ i { :not(&) {} } }', ':not(& ~ i ~ i) {}')
+  run('&.e { &:not(&) {} }', '&.e:not(&.e) {}')
+  run('&.e { :not(&) { &:hover {} } }', ':not(&.e):hover {}')
+  run('&.e { :not(:not(&)) {} }', ':not(:not(&.e)) {}')
+  run('& { &.e { :not(&) {} } }', ':not(&.e) {}')
+  run('&.e, &.f { :not(&) {} }', ':not(&.e, &.f) {}')
+  run('.a, &.e { :not(&) {} }', ':not(.a, &.e) {}')
+  run('& { :not(&) {} }', ':not(&) {}')
+})
+
 test('correctly replaces tail ampersands', () => {
   run('.a { .b & {} }', '.b .a {}')
 })

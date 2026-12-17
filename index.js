@@ -20,11 +20,25 @@ function parse(rawSelector, rule) {
   return nodes.at(0)
 }
 
+function markParentSelectorAmps(selector) {
+  if (selector.type === 'nesting') {
+    selector.fromParentSelector = true
+  }
+  if (selector.nodes) {
+    selector.each(markParentSelectorAmps)
+  }
+}
+
+function isOwnAmp(node) {
+  return node.type === 'nesting' && !node.fromParentSelector
+}
+
 /**
  * Replaces one "&" token with the parent selector
  */
 function replaceAmp(node, parent) {
   let clonedParent = parent.clone({})
+  markParentSelectorAmps(clonedParent)
   if (node.value !== '&') {
     node.replaceWith(parse(node.value.replace('&', clonedParent.toString())))
   } else {
@@ -41,7 +55,7 @@ function replaceAmp(node, parent) {
 function interpolateAmpInSelector(nodes, parent) {
   let replaced = false
   nodes.each(node => {
-    if (node.type === 'nesting') {
+    if (isOwnAmp(node)) {
       replaceAmp(node, parent)
       replaced = true
     } else if ('nodes' in node && node.nodes) {
@@ -93,7 +107,9 @@ function replaceAmpsInNot(nodes, parents, negated = false) {
         return copy.toString().trim()
       })
       let space = node.index(selector) > 0 ? ' ' : ''
-      selector.replaceWith(...parser().astSync(space + list.join(', ')).nodes)
+      let inserted = parser().astSync(space + list.join(', ')).nodes
+      inserted.forEach(markParentSelectorAmps)
+      selector.replaceWith(...inserted)
       replaced = true
     })
   })
@@ -106,7 +122,9 @@ function replaceAmpsInNot(nodes, parents, negated = false) {
 function findAmps(node) {
   let amps = []
   node.walkNesting(amp => {
-    amps.push(amp)
+    if (!amp.fromParentSelector) {
+      amps.push(amp)
+    }
   })
   return amps
 }
@@ -125,8 +143,10 @@ function mergeSelectors(parent, child) {
       let node = parse(selector, child)
       let replacedInNot = replaceAmpsInNot(node, parents)
       let ampsLeft = false
-      node.walkNesting(() => {
-        ampsLeft = true
+      node.walkNesting(amp => {
+        if (!amp.fromParentSelector) {
+          ampsLeft = true
+        }
       })
       // Without "&" outside :not(), every parent selector gives the same result
       if (replacedInNot && !ampsLeft && parentNode !== parents[0]) {
