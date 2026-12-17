@@ -20,15 +20,12 @@ function parse(rawSelector, rule) {
   return nodes.at(0)
 }
 
-/**
- * Marks "&" tokens that came from a parent selector inserted by replaceAmp()
- */
-function markAmps(selector) {
+function markParentSelectorAmps(selector) {
   if (selector.type === 'nesting') {
     selector.fromParentSelector = true
   }
   if (selector.nodes) {
-    selector.each(markAmps)
+    selector.each(markParentSelectorAmps)
   }
 }
 
@@ -41,9 +38,7 @@ function isOwnAmp(node) {
  */
 function replaceAmp(node, parent) {
   let clonedParent = parent.clone({})
-  // The "&" inside the inserted parent belongs to the parent selector itself,
-  // so it must not be replaced again while this selector is being merged
-  markAmps(clonedParent)
+  markParentSelectorAmps(clonedParent)
   if (node.value !== '&') {
     node.replaceWith(parse(node.value.replace('&', clonedParent.toString())))
   } else {
@@ -113,9 +108,7 @@ function replaceAmpsInNot(nodes, parents, negated = false) {
       })
       let space = node.index(selector) > 0 ? ' ' : ''
       let inserted = parser().astSync(space + list.join(', ')).nodes
-      // These nodes were reparsed from a string, so mark the "&" tokens that
-      // came from the parent selectors again
-      inserted.forEach(markAmps)
+      inserted.forEach(markParentSelectorAmps)
       selector.replaceWith(...inserted)
       replaced = true
     })
