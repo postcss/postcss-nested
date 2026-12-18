@@ -208,7 +208,6 @@ function createFnAtruleChilds(bubble) {
     let children = []
     let groups = []
 
-    // Keep later declarations after the rule or at-rule they follow
     function finishGroup() {
       if (children.length) {
         groups.push(children)
