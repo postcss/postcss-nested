@@ -787,6 +787,18 @@ test('copies rule for declarations after nested rule inside at-rule', () => {
   )
 })
 
+test('keeps declarations after a nested bubbling at-rule', () => {
+  run(
+    'a { @media screen { color: red; @supports (display: grid) { color: blue } color: green } }',
+    '@media screen { a { color: red } @supports (display: grid) { a { color: blue } } a { color: green } }'
+  )
+  run(
+    'a { @media screen { x: 1; @phone { x: 2 } x: 3 } }',
+    '@media screen { a { x: 1 } @phone { a { x: 2 } } a { x: 3 } }',
+    { bubble: ['phone'] }
+  )
+})
+
 test('does not replace ampersand inside string', () => {
   run(
     'div { &[data-category="sound & vision"] {} }',

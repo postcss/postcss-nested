@@ -207,18 +207,24 @@ function createFnAtruleChilds(bubble) {
   return function atruleChilds(rule, atrule, bubbling, mergeSels = bubbling) {
     let children = []
     let groups = []
+
+    // Keep later declarations after the rule or at-rule they follow
+    function finishGroup() {
+      if (children.length) {
+        groups.push(children)
+        children = []
+      }
+    }
+
     atrule.each(child => {
       if (child.type === 'rule' && bubbling) {
         if (mergeSels) {
           child.selectors = mergeSelectors(rule, child)
         }
-        // Declarations after a nested rule stay after it, like outside at-rules
-        if (children.length) {
-          groups.push(children)
-          children = []
-        }
+        finishGroup()
       } else if (child.type === 'atrule' && child.nodes) {
         if (bubble[child.name]) {
+          finishGroup()
           atruleChilds(rule, child, mergeSels)
         } else if (atrule[ROOT_RULE_MERGE_SEL] !== false) {
           children.push(child)
@@ -227,8 +233,8 @@ function createFnAtruleChilds(bubble) {
         children.push(child)
       }
     })
-    if (children.length) groups.push(children)
     if (bubbling) {
+      finishGroup()
       for (let group of groups) {
         let clone = rule.clone({ nodes: [] })
         group[0].before(clone)
