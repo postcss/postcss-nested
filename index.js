@@ -222,7 +222,7 @@ function createFnAtruleChilds(bubble) {
         }
         finishGroup()
       } else if (child.type === 'atrule' && child.nodes) {
-        if (bubble[child.name]) {
+        if (bubble[child.name.toLowerCase()]) {
           finishGroup()
           atruleChilds(rule, child, mergeSels)
         } else if (atrule[ROOT_RULE_MERGE_SEL] !== false) {
@@ -270,7 +270,7 @@ function atruleNames(defaults, custom = '') {
   let names = defaults.concat(custom)
   let list = Object.create(null)
   for (let name of names) {
-    list[name.replace(/^@/, '')] = true
+    list[name.replace(/^@/, '').toLowerCase()] = true
   }
   return list
 }
@@ -288,7 +288,7 @@ function parseRootRuleParams(params) {
       bits[2]
         .trim()
         .split(/\s+/)
-        .map(name => [name, true])
+        .map(name => [name.toLowerCase(), true])
     )
     if (allowlist && rules.all) {
       return { type: 'noop' }
@@ -336,7 +336,7 @@ function unwrapRootRule(rule) {
 
     let lineage = getAncestorRules(rule)
     lineage.forEach((parent, i) => {
-      if (escapes(parent.name)) {
+      if (escapes(parent.name.toLowerCase())) {
         topEscaped = parent
         topEscapedIdx = i
         breakoutRoot = clone
@@ -432,12 +432,18 @@ let nested = (opts = {}) => {
     ],
     opts.unwrap
   )
-  let rootRuleName = (opts.rootRuleName || 'at-root').replace(/^@/, '')
+  let rootRuleName = (opts.rootRuleName || 'at-root')
+    .replace(/^@/, '')
+    .toLowerCase()
+  let rootRulePattern = new RegExp(
+    '^' + rootRuleName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
+    'i'
+  )
   let preserveEmpty = opts.preserveEmpty
 
   return {
     Once(root) {
-      root.walkAtRules(rootRuleName, node => {
+      root.walkAtRules(rootRulePattern, node => {
         normalizeRootRule(node)
         root[HAS_ROOT_RULE] = true
       })
@@ -448,7 +454,7 @@ let nested = (opts = {}) => {
     RootExit(root) {
       if (!root[HAS_ROOT_RULE]) return
 
-      root.walkAtRules(rootRuleName, unwrapRootRule)
+      root.walkAtRules(rootRulePattern, unwrapRootRule)
       root[HAS_ROOT_RULE] = false
     },
 
@@ -466,17 +472,17 @@ let nested = (opts = {}) => {
             after
           )
 
-          if (child.name === rootRuleName) {
+          if (child.name.toLowerCase() === rootRuleName) {
             copyDeclarations = true
             unwrapped = true
             atruleChilds(rule, child, true, child[ROOT_RULE_MERGE_SEL])
             after = breakOut(child, after)
-          } else if (bubble[child.name]) {
+          } else if (bubble[child.name.toLowerCase()]) {
             copyDeclarations = true
             unwrapped = true
             atruleChilds(rule, child, true)
             after = breakOut(child, after)
-          } else if (unwrap[child.name]) {
+          } else if (unwrap[child.name.toLowerCase()]) {
             copyDeclarations = true
             unwrapped = true
             atruleChilds(rule, child, false)

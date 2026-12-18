@@ -981,3 +981,11 @@ test('The rooRuleName option may start with "@"', () => {
     rootRuleName
   })
 })
+
+test('bubbles and unwraps at-rules case-insensitively', () => {
+  run('a { color: red; @MEDIA x { color: blue } }', 'a { color: red; } @MEDIA x { a { color: blue } }')
+  run('a { color: red; @Supports (display: grid) { color: blue } }', 'a { color: red; } @Supports (display: grid) { a { color: blue } }')
+  run('a { color: red; @FONT-FACE { font-family: x } }', 'a { color: red; } @FONT-FACE { font-family: x }')
+  run('a { color: red; @KEYFRAMES spin { from { opacity: 0 } } }', 'a { color: red; } @KEYFRAMES spin { from { opacity: 0 } }')
+  run('a { color: red; @AT-ROOT { b { color: blue } } }', 'a { color: red; } b { color: blue }')
+})
