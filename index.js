@@ -435,7 +435,6 @@ let nested = (opts = {}) => {
   let rootRuleName = (opts.rootRuleName || 'at-root')
     .replace(/^@/, '')
     .toLowerCase()
-  // At-rule names are ASCII case-insensitive in CSS
   let rootRulePattern = new RegExp(
     '^' + rootRuleName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$',
     'i'
