@@ -439,6 +439,122 @@ test('at-root supports (without: foo) 5', () => {
   )
 })
 
+test('keeps rules after an ancestor of at-root in source order', () => {
+  run(
+    `@media screen {
+      @supports (display: grid) {
+        @at-root (without: media) {
+          .card { color: red }
+        }
+      }
+      .card { color: blue }
+    }`,
+    `@supports (display: grid) {
+      .card { color: red }
+    }
+    @media screen {
+      .card { color: blue }
+    }`
+  )
+  run(
+    `@media screen {
+      @supports (display: grid) {
+        a {}
+        @at-root (without: all) {
+          b { color: red }
+          c { color: green }
+        }
+      }
+      d {}
+    }`,
+    `@media screen {
+      @supports (display: grid) {
+        a {}
+      }
+    }
+    b { color: red }
+    c { color: green }
+    @media screen {
+      d {}
+    }`
+  )
+})
+
+test('keeps intermediate at-rules together when escaping media', () => {
+  let groups = ['@layer ui', '@scope (.outer)', '@supports (display: flex)']
+  for (let group of groups) {
+    run(
+      `@media screen {
+        ${group} {
+          @supports (display: grid) {
+            @at-root (without: media) { a { color: red } }
+          }
+          a { color: blue }
+        }
+        b {}
+      }`,
+      `@media screen { ${group} { a { color: blue } } }
+      ${group} { @supports (display: grid) { a { color: red } } }
+      @media screen { b {} }`
+    )
+  }
+})
+
+test('does not split an anonymous layer into two layers', () => {
+  run(
+    `@media screen {
+      @layer {
+        .card.active { color: green }
+        @supports (display: grid) {
+          @at-root (without: all) { .other { color: red } }
+        }
+        .card { color: blue }
+      }
+    }`,
+    `@media screen {
+      @layer {
+        .card.active { color: green }
+        .card { color: blue }
+      }
+    }
+    .other { color: red }`
+  )
+})
+
+test('empty escapes do not change anonymous layer priority', () => {
+  for (let content of ['', '.other {}']) {
+    run(
+      `@layer {
+        .card.active { color: green }
+        @supports (display: grid) {
+          @at-root (without: layer) { ${content} }
+        }
+        .card { color: blue }
+      }`,
+      `@layer {
+        .card.active { color: green }
+        .card { color: blue }
+      }
+      ${content ? '@supports (display: grid) { .other {} }' : ''}`
+    )
+  }
+})
+
+test('keeps later rules in nested media queries after the escaped rule', () => {
+  run(
+    `@media screen {
+      @media (min-width: 1px) {
+        @supports (display: grid) {
+          @at-root (without: media) { a { color: red } }
+        }
+        a { color: blue }
+      }
+    }`,
+    `@supports (display: grid) { a { color: red } }
+    @media screen { @media (min-width: 1px) { a { color: blue } } }`
+  )
+})
+
 test('at-root removes at-rules left empty after escaping', () => {
   run(
     `@media x {
