@@ -320,68 +320,57 @@ function getAncestorRules(leaf) {
   return lineage
 }
 
+function moveFollowingRules(rule, lineage, top) {
+  let start = top
+  if (rule.next()) {
+    start = 0
+  } else if (!rule.some(node => node.type !== 'rule' || node.first)) {
+    // Empty selectors don't justify splitting a surrounding cascade layer.
+    return
+  } else if (lineage[top].name.toLowerCase() === 'media') {
+    // Sass treats consecutive media queries as a single condition.
+    while (lineage[start - 1]?.name.toLowerCase() === 'media') start--
+  }
+
+  let rest
+  for (let i = start; i <= top; i++) {
+    let parent = lineage[i]
+    let child = lineage[i - 1] || rule
+    let from = parent.index(child) + 1
+    if (!rest && from === parent.nodes.length) continue
+
+    let wrapper = parent.clone({ nodes: [] })
+    if (rest) wrapper.append(rest)
+    if (from < parent.nodes.length) wrapper.append(parent.nodes.slice(from))
+    rest = wrapper
+  }
+  if (rest) lineage[top].after(rest)
+}
+
 function unwrapRootRule(rule) {
   let escapes = rule[ROOT_RULE_ESCAPES]
+  let parent = rule.parent
 
   if (!escapes) {
     rule.after(rule.nodes)
-  } else {
-    let nodes = rule.nodes
-
-    let topEscaped
-    let topEscapedIdx = -1
-    let breakoutLeaf
-    let breakoutRoot
-    let clone
-
+  } else if (rule.first) {
     let lineage = getAncestorRules(rule)
-    lineage.forEach((parent, i) => {
-      if (escapes(parent.name.toLowerCase())) {
-        topEscaped = parent
-        topEscapedIdx = i
-        breakoutRoot = clone
-      } else {
-        let oldClone = clone
-        clone = parent.clone({ nodes: [] })
-        if (oldClone) clone.append(oldClone)
-        breakoutLeaf = breakoutLeaf || clone
-      }
-    })
+    let top = lineage.findLastIndex(node => escapes(node.name.toLowerCase()))
+    if (top >= 0) moveFollowingRules(rule, lineage, top)
 
-    if (!topEscaped) {
-      rule.after(nodes)
-    } else if (!breakoutRoot) {
-      topEscaped.after(nodes)
-    } else {
-      let leaf = breakoutLeaf
-      leaf.append(nodes)
-      topEscaped.after(breakoutRoot)
+    // Rebuild only the wrappers retained below the outermost escape.
+    let content = rule.nodes
+    for (let i = 0; i < top; i++) {
+      let ancestor = lineage[i]
+      if (escapes(ancestor.name.toLowerCase())) continue
+      let wrapper = ancestor.clone({ nodes: [] })
+      wrapper.append(content)
+      content = wrapper
     }
-
-    if (rule.next() && topEscaped) {
-      let restRoot
-      lineage.slice(0, topEscapedIdx + 1).forEach((parent, i, arr) => {
-        let oldRoot = restRoot
-        restRoot = parent.clone({ nodes: [] })
-        if (oldRoot) restRoot.append(oldRoot)
-
-        let nextSibs = []
-        let child = arr[i - 1] || rule
-        let next = child.next()
-        while (next) {
-          nextSibs.push(next)
-          next = next.next()
-        }
-        restRoot.append(nextSibs)
-      })
-      if (restRoot) {
-        let insert = breakoutRoot || nodes[nodes.length - 1]
-        insert.after(restRoot)
-      }
-    }
+    let target = lineage[top] || rule
+    target.after(content)
   }
 
-  let parent = rule.parent
   rule.remove()
 
   if (escapes) {
