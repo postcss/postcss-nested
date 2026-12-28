@@ -856,6 +856,36 @@ a {
   )
 })
 
+test('Save the comment for a child with a multiline selector', () => {
+  run(
+    `
+a {
+  /*o*/
+  b,
+  c {}
+}`,
+    `/*o*/ a b, a c {}`
+  )
+})
+
+test('Save the comment for a child with Windows line breaks', () => {
+  run('a {\r\n  /*i*/\r\n\r\n  /*o*/\r\n  b {}\r\n}', 'a { /*i*/ } /*o*/ a b {}')
+})
+
+test('does not use comments of other rules to find the comment for a child', () => {
+  run(
+    `
+a {
+  /*i*/
+
+  b {}
+  /*o*/
+  c {}
+}`,
+    `a { /*i*/ } a b {} /*o*/ a c {}`
+  )
+})
+
 test('Save the comments for the parent and child with at-rule', () => {
   run(
     `a { /*i*/ 
