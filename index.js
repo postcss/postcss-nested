@@ -192,9 +192,7 @@ function breakOut(child, currentNode) {
     /* comment about the rule below *\
     .rule {}
   */
-  let regexp = /[*]\/ *\n.*{/
-
-  if (child.parent.toString().match(regexp)) {
+  if (/^[^\S\n]*\n[^\S\n]*$/.test(child.raw('before'))) {
     currentNode.after(child).after(prevNode)
   } else {
     currentNode.after(child)
