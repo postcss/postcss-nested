@@ -275,11 +275,11 @@ function atruleNames(defaults, custom = '') {
 
 function parseRootRuleParams(params) {
   params = params.trim()
-  let braceBlock = params.match(/^\((.*)\)$/)
+  let braceBlock = params.match(/^\((.*)\)$/s)
   if (!braceBlock) {
     return { selector: params, type: 'basic' }
   }
-  let bits = braceBlock[1].match(/^(with(?:out)?):(.+)$/)
+  let bits = braceBlock[1].trimStart().match(/^(with(?:out)?):(.+)$/s)
   if (bits) {
     let allowlist = bits[1] === 'with'
     let rules = Object.fromEntries(

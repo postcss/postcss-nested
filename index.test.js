@@ -225,6 +225,24 @@ test('tolerates immediately nested at-root #3', () => {
   )
 })
 
+test('at-root accepts multiline at-rule lists', () => {
+  run(
+    `@media print {
+      @supports (display: grid) {
+        .card {
+          @at-root (
+            without: media
+              supports
+          ) {
+            color: red
+          }
+        }
+      }
+    }`,
+    '.card { color: red }'
+  )
+})
+
 test('at-root supports (without: all)', () => {
   run(
     `@media x {
